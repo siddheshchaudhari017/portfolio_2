@@ -1,0 +1,388 @@
+<html class="dark" lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><style>@layer base{html,body{margin:0;padding:0;background-color:#131313;scroll-behavior:smooth;}body{overscroll-behavior:none;overflow-x:hidden;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}.glass-panel{backdrop-filter:blur(24px);background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.1);transition:all 0.4s cubic-bezier(0.4,0,0.2,1);}.magnetic-cursor{width:24px;height:24px;background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.2);border-radius:50%;position:fixed;pointer-events:none;z-index:9999;transition:transform 0.1s ease-out,width 0.3s,height 0.3s,background 0.3s;mix-blend-mode:difference;}.glow-mesh{position:fixed;top:0;left:0;width:100%;height:100%;z-index:-1;opacity:0.6;pointer-events:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config={darkMode:"class",theme:{extend:{"colors":{"surface-container":"#20201f","outline-variant":"#444748","on-secondary-fixed-variant":"#454747","primary-fixed-dim":"#c9c6c5","surface":"#131313","on-secondary-fixed":"#1a1c1c","surface-container-low":"#1c1b1b","on-error-container":"#ffdad6","error":"#ffb4ab","background":"#131313","tertiary":"#adc6ff","surface-container-lowest":"#0e0e0e","on-primary-container":"#797777","primary-fixed":"#e5e2e1","on-surface-variant":"#c4c7c7","secondary-fixed-dim":"#c6c6c7","on-surface":"#e5e2e1","secondary-fixed":"#e2e2e2","inverse-primary":"#5f5e5e","secondary":"#c6c6c7","on-background":"#e5e2e1","on-tertiary-fixed-variant":"#004395","surface-bright":"#393939","tertiary-fixed":"#d8e2ff","surface-tint":"#c9c6c5","surface-container-high":"#2a2a2a","on-secondary-container":"#b4b5b5","on-primary":"#313030","inverse-surface":"#e5e2e1","primary-container":"#050505","on-tertiary-container":"#2674e7","inverse-on-surface":"#313030","on-secondary":"#2f3131","error-container":"#93000a","tertiary-fixed-dim":"#adc6ff","surface-dim":"#131313","tertiary-container":"#000516","secondary-container":"#454747","surface-variant":"#353535","on-primary-fixed":"#1c1b1b","on-primary-fixed-variant":"#474646","outline":"#8e9192","surface-container-highest":"#353535","on-tertiary":"#002e6a","primary":"#c9c6c5","on-error":"#690005","on-tertiary-fixed":"#001a42"},"borderRadius":{"DEFAULT":"0.25rem","lg":"0.5rem","xl":"0.75rem","full":"9999px"},"spacing":{"container-max":"1200px","gutter":"32px","margin-desktop":"64px","section-gap":"160px","unit":"8px","margin-mobile":"24px"},"fontFamily":{"display-lg":["Geist"],"mono-label":["Geist"],"headline-lg":["Geist"],"body-lg":["Inter"],"display-xl":["Geist"],"label-md":["Geist"],"headline-lg-mobile":["Geist"],"body-md":["Inter"]},"fontSize":{"display-lg":["56px",{"lineHeight":"1.1","letterSpacing":"-0.03em","fontWeight":"700"}],"mono-label":["12px",{"lineHeight":"1.0","letterSpacing":"0.1em","fontWeight":"400"}],"headline-lg":["32px",{"lineHeight":"1.2","letterSpacing":"-0.02em","fontWeight":"600"}],"body-lg":["18px",{"lineHeight":"1.8","letterSpacing":"0em","fontWeight":"400"}],"display-xl":["80px",{"lineHeight":"1.1","letterSpacing":"-0.04em","fontWeight":"700"}],"label-md":["14px",{"lineHeight":"1.0","letterSpacing":"0.05em","fontWeight":"500"}],"headline-lg-mobile":["24px",{"lineHeight":"1.2","letterSpacing":"-0.02em","fontWeight":"600"}],"body-md":["16px",{"lineHeight":"1.6","letterSpacing":"0em","fontWeight":"400"}]}}}}</script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@100..900&family=Inter:wght@100..900&display=swap" rel="stylesheet"/></head><body class="bg-surface font-body-md text-on-surface overflow-x-hidden selection:bg-tertiary/30"><div class="magnetic-cursor hidden lg:block" id="cursor"></div><div class="glow-mesh"><!-- STITCH_SHADER_START:ANIMATION_2 class="" -->
+<div class="" style="display:block;width:100%;height:100%;min-height:200px;">
+<canvas id="shader-canvas-ANIMATION_2" style="display:block;width:100%;height:100%"></canvas>
+<script>
+(function() {
+  const canvas = document.getElementById('shader-canvas-ANIMATION_2');
+
+  // Sync the WebGL drawing-buffer size with the CSS-driven layout size.
+  // This fires on initial layout and whenever the element is resized.
+  function syncSize() {
+    const w = canvas.clientWidth  || 1280;
+    const h = canvas.clientHeight || 720;
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width  = w;
+      canvas.height = h;
+    }
+  }
+  if (typeof ResizeObserver !== 'undefined') {
+    new ResizeObserver(syncSize).observe(canvas);
+  }
+  syncSize();
+
+  const gl = canvas.getContext('webgl') || canvas.getContext('experimental-webgl');
+  if (!gl) return;
+  const vs = `attribute vec2 a_position;
+varying vec2 v_texCoord;
+void main() {
+  v_texCoord = a_position * 0.5 + 0.5;
+  gl_Position = vec4(a_position, 0.0, 1.0);
+}`;
+  const fs = `precision highp float;
+uniform float u_time;
+uniform vec2 u_resolution;
+uniform vec2 u_mouse;
+varying vec2 v_texCoord;
+
+void main() {
+    vec2 uv = v_texCoord;
+    vec2 mouse = u_mouse / u_resolution;
+    
+    // Create a dark, deep space background
+    vec3 color = vec3(0.02, 0.02, 0.03);
+    
+    // Subtle flowing gradients
+    float noise1 = sin(uv.x * 3.0 + u_time * 0.5) * cos(uv.y * 2.0 - u_time * 0.3);
+    float noise2 = cos(uv.y * 4.0 + u_time * 0.4) * sin(uv.x * 2.5 - u_time * 0.2);
+    
+    vec3 accentColor = vec3(0.23, 0.51, 0.96); // #3B82F6 in RGB
+    float gradient = smoothstep(0.3, 0.7, noise1 * 0.5 + noise2 * 0.5 + 0.5);
+    color += accentColor * gradient * 0.05;
+    
+    // Mouse follow glow
+    float dist = length(uv - mouse);
+    float glow = smoothstep(0.3, 0.0, dist);
+    color += accentColor * glow * 0.15;
+    
+    gl_FragColor = vec4(color, 1.0);
+}`;
+  function cs(type, src) {
+    const s = gl.createShader(type);
+    gl.shaderSource(s, src);
+    gl.compileShader(s);
+    return s;
+  }
+  const prog = gl.createProgram();
+  gl.attachShader(prog, cs(gl.VERTEX_SHADER, vs));
+  gl.attachShader(prog, cs(gl.FRAGMENT_SHADER, fs));
+  gl.linkProgram(prog);
+  gl.useProgram(prog);
+  const buf = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
+  const pos = gl.getAttribLocation(prog, 'a_position');
+  gl.enableVertexAttribArray(pos);
+  gl.vertexAttribPointer(pos, 2, gl.FLOAT, false, 0, 0);
+  const uTime = gl.getUniformLocation(prog, 'u_time');
+  const uRes = gl.getUniformLocation(prog, 'u_resolution');
+  const uMouse = gl.getUniformLocation(prog, 'u_mouse');
+
+  // u_mouse is in pixel coordinates matching u_resolution (ShaderToy convention).
+  // Shaders that need normalized coords should use: u_mouse / u_resolution.
+  let mouse = { x: canvas.width / 2, y: canvas.height / 2 };
+  window.addEventListener('mousemove', (event) => {
+    const rect = canvas.getBoundingClientRect();
+    if (rect.width && rect.height) {
+      const nx = (event.clientX - rect.left) / rect.width;
+      const ny = 1.0 - (event.clientY - rect.top) / rect.height;
+      mouse.x = nx * canvas.width;
+      mouse.y = ny * canvas.height;
+    }
+  });
+
+  function render(t) {
+    if (typeof ResizeObserver === 'undefined') syncSize();
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    if (uTime) gl.uniform1f(uTime, t * 0.001);
+    if (uRes) gl.uniform2f(uRes, canvas.width, canvas.height);
+    if (uMouse) gl.uniform2f(uMouse, mouse.x, mouse.y);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    requestAnimationFrame(render);
+  }
+  render(0);
+})();
+</script>
+</div>
+<!-- STITCH_SHADER_END:ANIMATION_2 --></div><header class="fixed top-unit w-full z-50 px-margin-mobile lg:px-margin-desktop"><div class="h-16 max-w-container-max mx-auto px-6 flex items-center justify-between glass-panel rounded-full shadow-[0_4px_24px_rgba(0,0,0,0.4)]"><div class="flex items-center gap-4"><img alt="Siddhesh Chaudhari Logo" class="h-8 w-auto object-contain" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDvrbx4KFiHSjUP6opdtogs9lrnYD0kqaIL--jkr-jhkohvdXvS545PSVa4k5QDyXg6O6AtAbObflHGpKm24lvpXYNHWlzftrzU8tfwhgC59jnzAzGzVUTcXIZhMnBMiuycAfnyFV09B_3VsV65EL0DWX1698jFNA2cNh6hNG4xuF2ja8VuRBOEw0PkW1Qt9WmjkVN2PwWp4gFMXPBOz6C6BZev-YsP15B0jlUmB3rr9oVBaRJRJR9WqmkCefZk1CtpxwkS7635KqpQ"/><span class="font-headline-lg text-body-md tracking-tighter text-on-surface">SIDDHESH.</span></div><nav class="hidden lg:flex items-center gap-1" data-active-classes="bg-on-surface/10 text-on-surface"><a class="px-4 py-2 rounded-full text-label-md font-label-md text-on-surface-variant hover:text-on-surface transition-all" data-path="home" href="#">Home</a><a class="px-4 py-2 rounded-full text-label-md font-label-md text-on-surface-variant hover:text-on-surface transition-all" data-path="about" href="#">About</a><a class="px-4 py-2 rounded-full text-label-md font-label-md text-on-surface-variant hover:text-on-surface transition-all" data-path="skills" href="#">Skills</a><a class="px-4 py-2 rounded-full text-label-md font-label-md text-on-surface-variant hover:text-on-surface transition-all" data-path="projects" href="#">Projects</a><a aria-current="page" class="px-4 py-2 rounded-full font-label-md transition-all bg-on-surface/10 text-on-surface" data-path="experience" href="#">Experience</a><a class="px-4 py-2 rounded-full text-label-md font-label-md text-on-surface-variant hover:text-on-surface transition-all" data-path="contact" href="#">Contact</a></nav><div class="flex items-center gap-4"><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div><button class="lg:hidden text-on-surface"><span class="material-symbols-outlined">menu</span></button></div></div></header><main class="relative pt-20 w-full min-h-screen"><div class="flex flex-col w-full">
+<!-- Interactive Background Element -->
+<div class="fixed inset-0 pointer-events-none z-0 overflow-hidden">
+<div class="absolute top-1/4 -right-20 w-[500px] h-[500px] bg-tertiary/5 rounded-full blur-[120px] animate-pulse"></div>
+<div class="absolute bottom-1/4 -left-20 w-[400px] h-[400px] bg-primary/5 rounded-full blur-[100px] animate-bounce-slow"></div>
+</div>
+<!-- Hero Section: Identity & Path -->
+<section class="relative px-margin-mobile lg:px-margin-desktop py-24 flex flex-col items-center text-center overflow-hidden">
+<div class="absolute top-0 left-1/2 -translate-x-1/2 w-px h-24 bg-gradient-to-b from-transparent to-outline-variant/30"></div>
+<div class="mb-8 inline-flex items-center gap-2 px-4 py-1.5 rounded-full glass-panel border border-outline-variant/20">
+<span class="w-2 h-2 rounded-full bg-tertiary animate-pulse"></span>
+<span class="text-mono-label font-mono-label text-on-surface-variant uppercase tracking-widest">Academic & Professional Odyssey</span>
+</div>
+<h1 class="font-display-xl text-display-xl text-on-surface mb-6 max-w-4xl mx-auto">
+      The Architecture of <span class="text-transparent bg-clip-text bg-gradient-to-r from-on-surface via-tertiary to-on-surface-variant">Continuous Growth</span>
+</h1>
+<div class="relative group">
+<div class="absolute inset-0 bg-tertiary/20 blur-3xl opacity-0 group-hover:opacity-100 transition-opacity duration-700"></div>
+<div class="w-32 h-32 mx-auto relative flex items-center justify-center">
+<span class="material-symbols-outlined text-[64px] text-tertiary drop-shadow-[0_0_15px_rgba(173,198,255,0.5)] animate-bounce">school</span>
+<div class="absolute -bottom-2 w-12 h-1 bg-tertiary/30 blur-sm rounded-full"></div>
+</div>
+</div>
+</section>
+<!-- Dual Timeline Section -->
+<section class="relative px-margin-mobile lg:px-margin-desktop pb-section-gap">
+<div class="max-w-container-max mx-auto grid grid-cols-1 lg:grid-cols-2 gap-gutter relative">
+<!-- Center Divider (Desktop) -->
+<div class="hidden lg:block absolute left-1/2 top-0 bottom-0 w-px bg-gradient-to-b from-outline-variant/5 via-outline-variant/40 to-transparent -translate-x-1/2"></div>
+<!-- Column 1: Experience & Certifications -->
+<div class="flex flex-col gap-12 lg:pr-12">
+<div class="flex items-center gap-4 mb-8">
+<div class="w-12 h-12 rounded-xl glass-panel flex items-center justify-center">
+<span class="material-symbols-outlined text-tertiary">workspace_premium</span>
+</div>
+<div>
+<h2 class="font-headline-lg text-headline-lg text-on-surface">Experience & Mastery</h2>
+<p class="text-label-md font-label-md text-on-surface-variant uppercase tracking-wider">Professional Development</p>
+</div>
+</div>
+<div class="space-y-8 relative">
+<!-- Item: Delta Full Stack -->
+<div class="glass-panel p-8 rounded-2xl group hover:border-tertiary/50 transition-all duration-500 relative overflow-hidden">
+<div class="absolute top-0 right-0 p-4 opacity-5 group-hover:opacity-20 transition-opacity">
+<span class="material-symbols-outlined text-6xl">terminal</span>
+</div>
+<div class="flex flex-col gap-4">
+<div class="flex justify-between items-start">
+<span class="text-mono-label font-mono-label text-tertiary bg-tertiary/10 px-3 py-1 rounded-full">Intensive Program</span>
+<span class="text-mono-label font-mono-label text-on-surface-variant">2024</span>
+</div>
+<h3 class="font-headline-lg text-headline-lg text-on-surface">Delta Full Stack Program</h3>
+<p class="text-body-md font-body-md text-on-surface-variant">Advanced web architecture focusing on high-performance MERN applications and scalable backend systems.</p>
+<div class="flex flex-wrap gap-2 pt-2">
+<span class="px-3 py-1 rounded-full glass-panel text-[10px] uppercase font-bold tracking-tighter border border-white/5">React</span>
+<span class="px-3 py-1 rounded-full glass-panel text-[10px] uppercase font-bold tracking-tighter border border-white/5">Node.js</span>
+<span class="px-3 py-1 rounded-full glass-panel text-[10px] uppercase font-bold tracking-tighter border border-white/5">AWS</span>
+</div>
+</div>
+</div>
+<!-- Item: Core Java & DSA -->
+<div class="glass-panel p-8 rounded-2xl group hover:border-tertiary/50 transition-all duration-500">
+<div class="flex flex-col gap-4">
+<div class="flex justify-between items-start">
+<span class="text-mono-label font-mono-label text-tertiary bg-tertiary/10 px-3 py-1 rounded-full">Algorithm Specialization</span>
+<span class="text-mono-label font-mono-label text-on-surface-variant">2023</span>
+</div>
+<h3 class="font-headline-lg text-headline-lg text-on-surface">Core Java & DSA using C++</h3>
+<p class="text-body-md font-body-md text-on-surface-variant">Mastery of complex data structures and algorithmic efficiency through low-level memory management and robust object-oriented patterns.</p>
+</div>
+</div>
+<!-- Item: Full Stack Variations -->
+<div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+<div class="glass-panel p-6 rounded-2xl group hover:bg-white/5 transition-all">
+<h4 class="font-headline-lg text-body-lg text-on-surface mb-2">Python Full Stack</h4>
+<p class="text-label-md font-label-md text-on-surface-variant">Django & Flask Ecosystems</p>
+</div>
+<div class="glass-panel p-6 rounded-2xl group hover:bg-white/5 transition-all">
+<h4 class="font-headline-lg text-body-lg text-on-surface mb-2">Java Full Stack</h4>
+<p class="text-label-md font-label-md text-on-surface-variant">Spring Boot & Microservices</p>
+</div>
+</div>
+<!-- Item: RPA -->
+<div class="glass-panel p-8 rounded-2xl border-l-2 border-tertiary/30">
+<div class="flex items-center gap-4">
+<div class="w-10 h-10 rounded-lg bg-surface-container flex items-center justify-center text-tertiary">
+<span class="material-symbols-outlined">smart_toy</span>
+</div>
+<div>
+<h3 class="font-headline-lg text-headline-lg text-on-surface">RPA Developer</h3>
+<p class="text-label-md font-label-md text-on-surface-variant">Automation & Workflow Optimization</p>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Column 2: Education -->
+<div class="flex flex-col gap-12 lg:pl-12">
+<div class="flex items-center gap-4 mb-8">
+<div class="w-12 h-12 rounded-xl glass-panel flex items-center justify-center">
+<span class="material-symbols-outlined text-primary">history_edu</span>
+</div>
+<div>
+<h2 class="font-headline-lg text-headline-lg text-on-surface">Academic Pedigree</h2>
+<p class="text-label-md font-label-md text-on-surface-variant uppercase tracking-wider">Formal Education</p>
+</div>
+</div>
+<div class="space-y-16">
+<!-- BE Computer Engineering -->
+<div class="relative pl-8 border-l border-outline-variant/30">
+<div class="absolute -left-1.5 top-0 w-3 h-3 rounded-full bg-primary shadow-[0_0_10px_rgba(201,198,197,0.8)]"></div>
+<div class="flex flex-col gap-2">
+<span class="text-mono-label font-mono-label text-primary">2023 — 2027</span>
+<h3 class="font-headline-lg text-headline-lg text-on-surface leading-tight">B.E. in Computer Engineering</h3>
+<p class="text-body-lg font-body-lg text-on-surface-variant">University of Technology</p>
+<div class="mt-4 p-4 rounded-xl bg-surface-container-low border border-outline-variant/10">
+<p class="text-label-md font-label-md text-on-surface">Focusing on Distributed Systems, AI Architecture, and Theoretical Computer Science.</p>
+</div>
+</div>
+</div>
+<!-- HSC -->
+<div class="relative pl-8 border-l border-outline-variant/30">
+<div class="absolute -left-1 w-2 h-2 rounded-full bg-outline-variant"></div>
+<div class="flex flex-col gap-2 opacity-80 hover:opacity-100 transition-opacity">
+<span class="text-mono-label font-mono-label text-on-surface-variant">Completed 2023</span>
+<h3 class="font-headline-lg text-headline-lg text-on-surface">Higher Secondary Certificate (HSC)</h3>
+<p class="text-body-md font-body-md text-on-surface-variant">Science Stream | Specialized in Mathematics & Physics</p>
+</div>
+</div>
+<!-- SSC -->
+<div class="relative pl-8 border-l border-outline-variant/30">
+<div class="absolute -left-1 w-2 h-2 rounded-full bg-outline-variant"></div>
+<div class="flex flex-col gap-2 opacity-60 hover:opacity-100 transition-opacity">
+<span class="text-mono-label font-mono-label text-on-surface-variant">Completed 2021</span>
+<h3 class="font-headline-lg text-headline-lg text-on-surface">Secondary School Certificate (SSC)</h3>
+<p class="text-body-md font-body-md text-on-surface-variant">Foundational Excellence</p>
+</div>
+</div>
+</div>
+<!-- Academic Stats Visualization -->
+<div class="mt-12 glass-panel p-8 rounded-3xl relative overflow-hidden">
+<div class="relative z-10">
+<h4 class="font-label-md font-label-md text-on-surface-variant uppercase tracking-widest mb-6 text-center">Skill Density Index</h4>
+<div class="flex justify-around items-end h-32 gap-4">
+<div class="flex flex-col items-center gap-2 group w-full">
+<div class="w-full bg-surface-container rounded-t-lg h-24 relative overflow-hidden">
+<div class="absolute bottom-0 left-0 right-0 bg-tertiary h-4/5 transition-all group-hover:h-full"></div>
+</div>
+<span class="text-mono-label font-mono-label opacity-40">Backend</span>
+</div>
+<div class="flex flex-col items-center gap-2 group w-full">
+<div class="w-full bg-surface-container rounded-t-lg h-24 relative overflow-hidden">
+<div class="absolute bottom-0 left-0 right-0 bg-tertiary h-3/5 transition-all group-hover:h-full"></div>
+</div>
+<span class="text-mono-label font-mono-label opacity-40">DSA</span>
+</div>
+<div class="flex flex-col items-center gap-2 group w-full">
+<div class="w-full bg-surface-container rounded-t-lg h-24 relative overflow-hidden">
+<div class="absolute bottom-0 left-0 right-0 bg-tertiary h-5/6 transition-all group-hover:h-full"></div>
+</div>
+<span class="text-mono-label font-mono-label opacity-40">Frontend</span>
+</div>
+</div>
+</div>
+<div class="absolute top-0 right-0 w-24 h-24 bg-tertiary/10 blur-2xl rounded-full translate-x-12 -translate-y-12"></div>
+</div>
+</div>
+</div>
+</section>
+<!-- Achievements Section: Animated Cards -->
+<section class="px-margin-mobile lg:px-margin-desktop py-section-gap bg-surface-container-lowest relative overflow-hidden">
+<div class="max-w-container-max mx-auto">
+<div class="flex flex-col items-center mb-16">
+<h2 class="font-display-lg text-display-lg text-on-surface mb-4">Milestones & Accolades</h2>
+<div class="w-24 h-1 bg-gradient-to-r from-transparent via-tertiary to-transparent"></div>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+<!-- Achievement 1 -->
+<div class="achievement-card group relative p-px rounded-3xl bg-gradient-to-br from-outline-variant/20 to-transparent overflow-hidden">
+<div class="bg-surface h-full w-full p-8 rounded-[calc(1.5rem-1px)] transition-all group-hover:bg-transparent duration-500">
+<div class="mb-6 flex items-center justify-between">
+<span class="material-symbols-outlined text-4xl text-tertiary group-hover:scale-110 transition-transform">emoji_events</span>
+<span class="text-mono-label font-mono-label text-on-surface-variant">01</span>
+</div>
+<h3 class="font-headline-lg text-headline-lg text-on-surface mb-3">Hackathon Finalist</h3>
+<p class="text-body-md font-body-md text-on-surface-variant">Built a decentralized identity protocol in 48 hours, securing a top-tier finish among 50+ global teams.</p>
+</div>
+</div>
+<!-- Achievement 2 -->
+<div class="achievement-card group relative p-px rounded-3xl bg-gradient-to-br from-outline-variant/20 to-transparent overflow-hidden">
+<div class="bg-surface h-full w-full p-8 rounded-[calc(1.5rem-1px)] transition-all group-hover:bg-transparent duration-500">
+<div class="mb-6 flex items-center justify-between">
+<span class="material-symbols-outlined text-4xl text-tertiary group-hover:scale-110 transition-transform">bolt</span>
+<span class="text-mono-label font-mono-label text-on-surface-variant">02</span>
+</div>
+<h3 class="font-headline-lg text-headline-lg text-on-surface mb-3">Continuous Learner</h3>
+<p class="text-body-md font-body-md text-on-surface-variant">1000+ hours of dedicated learning across multiple high-level frameworks and computational theory.</p>
+</div>
+</div>
+<!-- Achievement 3 -->
+<div class="achievement-card group relative p-px rounded-3xl bg-gradient-to-br from-outline-variant/20 to-transparent overflow-hidden">
+<div class="bg-surface h-full w-full p-8 rounded-[calc(1.5rem-1px)] transition-all group-hover:bg-transparent duration-500">
+<div class="mb-6 flex items-center justify-between">
+<span class="material-symbols-outlined text-4xl text-tertiary group-hover:scale-110 transition-transform">code</span>
+<span class="text-mono-label font-mono-label text-on-surface-variant">03</span>
+</div>
+<h3 class="font-headline-lg text-headline-lg text-on-surface mb-3">Open Source Core</h3>
+<p class="text-body-md font-body-md text-on-surface-variant">Consistently contributing to toolkits that enhance developer productivity and system observability.</p>
+</div>
+</div>
+</div>
+</div>
+<!-- Background Decorative Element -->
+<div class="absolute bottom-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-outline-variant/20 to-transparent"></div>
+</section>
+<!-- CTA Section -->
+<section class="px-margin-mobile lg:px-margin-desktop py-section-gap flex flex-col items-center">
+<div class="glass-panel p-12 rounded-[4rem] text-center max-w-3xl relative overflow-hidden">
+<div class="absolute -top-12 -left-12 w-48 h-48 bg-tertiary/10 blur-[80px] rounded-full"></div>
+<h2 class="font-display-lg text-display-lg text-on-surface mb-6 relative z-10">Equipped with <span class="text-tertiary italic">Vision</span></h2>
+<p class="text-body-lg font-body-lg text-on-surface-variant mb-10 relative z-10">Searching for high-impact opportunities where technical depth meets creative execution.</p>
+<button class="px-10 py-4 bg-on-surface text-surface font-label-md text-label-md rounded-full hover:scale-105 active:scale-95 transition-all relative z-10 group flex items-center gap-3">
+        Download Curriculum Vitae
+        <span class="material-symbols-outlined text-sm group-hover:translate-y-0.5 transition-transform">download</span>
+</button>
+</div>
+</section>
+<script>
+    // Micro-interactions for achievement cards
+    document.querySelectorAll('.achievement-card').forEach(card => {
+      card.addEventListener('mousemove', (e) => {
+        const rect = card.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+        card.style.setProperty('--mouse-x', `${x}px`);
+        card.style.setProperty('--mouse-y', `${y}px`);
+      });
+    });
+
+    // Simple scroll reveal for timeline items
+    const observerOptions = {
+      threshold: 0.1,
+      rootMargin: '0px 0px -50px 0px'
+    };
+
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('opacity-100', 'translate-y-0');
+          entry.target.classList.remove('opacity-0', 'translate-y-10');
+        }
+      });
+    }, observerOptions);
+
+    document.querySelectorAll('.glass-panel, .relative.pl-8').forEach(el => {
+      el.classList.add('transition-all', 'duration-700', 'opacity-0', 'translate-y-10');
+      observer.observe(el);
+    });
+  </script>
+<style>
+    @keyframes bounce-slow {
+      0%, 100% { transform: translateY(-5%); }
+      50% { transform: translateY(5%); }
+    }
+    .animate-bounce-slow {
+      animation: bounce-slow 10s ease-in-out infinite;
+    }
+    
+    .achievement-card::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: radial-gradient(600px circle at var(--mouse-x) var(--mouse-y), rgba(173,198,255,0.06), transparent 40%);
+      pointer-events: none;
+      z-index: 1;
+    }
+  </style>
+</div></main><footer class="w-full bg-surface-container-lowest border-t border-outline-variant/10 py-section-gap"><div class="max-w-container-max mx-auto px-margin-mobile lg:px-margin-desktop flex flex-col md:flex-row justify-between items-center gap-gutter"><div class="flex flex-col gap-2 text-center md:text-left"><p class="font-headline-lg text-headline-lg text-on-surface">Let's create something<br/><span class="text-outline">extraordinary.</span></p></div><div class="flex gap-8 items-center"><a class="text-on-surface-variant hover:text-tertiary transition-colors font-label-md text-label-md" href="#">LinkedIn</a><a class="text-on-surface-variant hover:text-tertiary transition-colors font-label-md text-label-md" href="#">GitHub</a><a class="text-on-surface-variant hover:text-tertiary transition-colors font-label-md text-label-md" href="#">Email</a></div></div><div class="max-w-container-max mx-auto px-margin-mobile lg:px-margin-desktop mt-24 flex justify-between items-center border-t border-outline-variant/5 pt-8"><p class="text-mono-label font-mono-label opacity-40 uppercase">© 2024 Digital Atelier</p><p class="text-mono-label font-mono-label opacity-40 uppercase">Curated with Precision</p></div></footer><script>const cursor=document.getElementById('cursor');document.addEventListener('mousemove',(e)=>{cursor.style.transform=`translate(${e.clientX-12}px, ${e.clientY-12}px)`;});document.querySelectorAll('a, button').forEach(el=>{el.addEventListener('mouseenter',()=>{cursor.style.width='64px';cursor.style.height='64px';cursor.style.background='rgba(173,198,255,0.1)';cursor.style.border='1px solid rgba(173,198,255,0.3)';});el.addEventListener('mouseleave',()=>{cursor.style.width='24px';cursor.style.height='24px';cursor.style.background='rgba(255,255,255,0.1)';cursor.style.border='1px solid rgba(255,255,255,0.2)';});});</script></body></html>
